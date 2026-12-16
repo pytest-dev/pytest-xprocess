@@ -1,3 +1,11 @@
+Unreleased
+----------
+
+- Include unread process output in pytest failure reports
+  (`#167 <https://github.com/pytest-dev/pytest-xprocess/issues/167>`_).
+  This requires ``pluggy>=1.2``.
+
+
 1.0.1 (2024-04-31)
 ------------------
 

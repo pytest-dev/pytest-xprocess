@@ -60,18 +60,24 @@ def xprocess(request):
         yield xproc
 
 
-@pytest.hookimpl(hookwrapper=True)
+@pytest.hookimpl(wrapper=True, tryfirst=True)
 def pytest_runtest_makereport(item, call):
-    logfiles = getattr(item.config, "_extlogfiles", None)
+    """Keep process output until a phase fails or the test finishes."""
     report = yield
-    if logfiles is None:
-        return
-    for name in sorted(logfiles):
-        content = logfiles[name].read()
-        if content:
-            longrepr = getattr(report, "longrepr", None)
-            if hasattr(longrepr, "addsection"):  # pragma: no cover
-                longrepr.addsection("%s log" % name, content)
+    if not report.failed and report.when != "teardown":
+        return report
+
+    logfiles = getattr(item.config, "_extlogfiles", {})
+    for name, logfile in sorted(logfiles.items()):
+        if logfile.closed:
+            continue
+        if report.failed:
+            content = logfile.read()
+            if content:
+                report.sections.append((f"{name} log", content))
+        else:
+            logfile.seek(0, os.SEEK_END)
+    return report
 
 
 def pytest_unconfigure(config):
