@@ -38,3 +38,44 @@ def test_functional_work_flow(testdir, tcp_port):
     result.stdout.fnmatch_lines("*LIVE*")
     result = testdir.runpytest("--xkill")
     result.stdout.fnmatch_lines("*TERMINATED*")
+
+
+def test_process_logs_on_failure(pytester):
+    pytester.makeini("[pytest]")
+    result = pytester.inline_runsource(
+        r"""
+        import sys
+
+        import pytest
+
+        from xprocess import ProcessStarter
+
+        class Starter(ProcessStarter):
+            pattern = "ready"
+            args = [sys.executable, "-c", r"print('ready\nworker output')"]
+
+        def test_passes(xprocess):
+            xprocess.ensure("previous", Starter)
+
+        @pytest.fixture
+        def worker(xprocess):
+            xprocess.ensure("worker", Starter)
+            yield
+            xprocess.ensure("cleanup", Starter)
+            pytest.fail("teardown failed")
+
+        def test_fails(worker):
+            pytest.fail("test failed")
+        """
+    )
+    result.assertoutcome(passed=1, failed=2)
+    sections = [
+        (report.when, title, content)
+        for report in result.getreports("pytest_runtest_logreport")
+        for title, content in report.sections
+        if title.endswith(" log")
+    ]
+    assert sections == [
+        ("call", "worker log", "worker output\n"),
+        ("teardown", "cleanup log", "worker output\n"),
+    ]

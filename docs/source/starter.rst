@@ -187,6 +187,23 @@ plugin uses a subdirectory in ``.pytest_cache`` to persist the process ID
 and logfile information.
 
 
+Process logs in failure reports
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When setup, the test itself or teardown fails, pytest includes a section for
+each process with unread output. For example, a process started with
+``xprocess.ensure("myserver", Starter)`` has a section named ``myserver log``.
+
+For a newly started process, this includes output after the startup pattern
+matches, even during fixture setup. Calling ``ensure()`` on an already running
+process moves the log reader to the end of the file, so only subsequent
+output is available. If both the test and teardown fail, the teardown
+report includes only new output.
+
+Use ``pytest --show-capture=log`` to show log sections without captured
+stdout and stderr.
+
+
 An Important Note Regarding Stream Buffering
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
